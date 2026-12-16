@@ -1,0 +1,85 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 4 * * *' # 10:00 IST
+    - cron: '30 11 * * *' # 17:00 IST
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment (needs the MODULE_SETTINGS secret)
+        default: staging
+      module:
+        description: One module, or empty for all
+      type:
+        description: api, ui, performance, or empty for all
+      grep:
+        description: Tag, for example @smoke
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    # everything against the demo app in this repo, no secrets needed
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report, path: playwright-report, retention-days: 7 }
+
+  environment:
+    # scheduled runs start once the repository variable TEST_ENV is set, for example to "staging"
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.TEST_ENV != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TEST_ENV: ${{ inputs.env || vars.TEST_ENV }}
+      MODULE: ${{ inputs.module }}
+      TYPE: ${{ inputs.type }}
+      GREP: ${{ inputs.grep }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Load settings
+        # one KEY=value per line, for example PORTAL_BASE_URL=https://...
+        env:
+          MODULE_SETTINGS: ${{ secrets.MODULE_SETTINGS }}
+        run: |
+          while IFS= read -r line; do
+            [[ "$line" == *=* ]] || continue
+            value="${line#*=}"
+            [[ -n "$value" ]] && echo "::add-mask::$value"
+            echo "$line" >> "$GITHUB_ENV"
+          done <<< "$MODULE_SETTINGS"
+      - name: Run tests
+        run: |
+          args=(--env "$TEST_ENV")
+          [[ -n "$MODULE" ]] && args+=(--module "$MODULE")
+          [[ -n "$TYPE" ]] && args+=(--type "$TYPE")
+          [[ -n "$GREP" ]] && args+=(--grep "$GREP")
+          npm run modules -- "${args[@]}"
+      - name: Send the result to chat
+        if: ${{ !cancelled() && hashFiles('test-summary.json') != '' }}
+        env:
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          REPORT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: npm run notify
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: report, path: playwright-report, retention-days: 7 }

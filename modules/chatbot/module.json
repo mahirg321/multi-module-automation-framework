@@ -1,0 +1,4 @@
+{
+  "displayName": "Chatbot",
+  "auth": { "strategy": "password", "loginPath": "auth/login" }
+}

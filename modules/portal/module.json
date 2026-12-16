@@ -1,0 +1,11 @@
+{
+  "displayName": "Portal",
+  "auth": {
+    "strategy": "password",
+    "loginPath": "auth/login",
+    "cookieName": "accessToken",
+    "localStorageKey": "accessToken",
+    "localStorage": [{ "name": "userEmail", "fromEnv": "USER_EMAIL" }]
+  },
+  "timeouts": { "ui": 60000 }
+}

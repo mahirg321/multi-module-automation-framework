@@ -1,0 +1,4 @@
+{
+  "displayName": "Catalog",
+  "auth": { "strategy": "password", "loginPath": "auth/login" }
+}

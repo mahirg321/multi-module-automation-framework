@@ -1,0 +1,4 @@
+{
+  "displayName": "Document processing",
+  "auth": { "strategy": "password", "loginPath": "auth/login" }
+}

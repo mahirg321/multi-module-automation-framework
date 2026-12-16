@@ -1,0 +1,37 @@
+{
+  "name": "multi-module-automation-framework",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-module API, UI and performance test framework built on Playwright and TypeScript",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:framework": "playwright test --project=framework",
+    "test:api": "playwright test --project=*-api",
+    "test:ui": "playwright test --project=*-ui",
+    "test:performance": "playwright test --project=*-performance",
+    "test:smoke": "playwright test --grep @smoke",
+    "modules": "tsx scripts/run-modules.ts",
+    "modules:list": "tsx scripts/run-modules.ts --list",
+    "new:module": "tsx scripts/new-module.ts",
+    "token": "tsx scripts/refresh-token.ts",
+    "notify": "tsx scripts/notify.ts",
+    "demo": "tsx demo/start.ts",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report",
+    "allure": "allure generate allure-results --clean -o allure-report && allure open allure-report"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.16.0",
+    "dotenv": "^18.0.10",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
+  }
+}

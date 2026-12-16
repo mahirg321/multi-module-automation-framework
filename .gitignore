@@ -1,0 +1,14 @@
+node_modules/
+.auth/
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+test-summary.json
+.DS_Store
+
+# real environments stay on your machine; only the local demo and the examples are shared
+.env
+.env.*
+!.env.local
+!.env.example
